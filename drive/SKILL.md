@@ -4,7 +4,7 @@ description: Drive a change from ticket to merge-ready GitHub PR - its own git w
   draft PR with a green pipeline, optionally crucible, then code-owner review - and close out the ticket and worktree
   once merged. Use when the user gives a Jira key or GitHub issue, asks for a change that should be tracked, asks to
   open or push a PR toward merge, or says a driven PR is merged.
-argument-hint: "[<Jira key> | #<issue> | <issue URL> | <PR number> | <PR URL> | <description>] [crucible]"
+argument-hint: "[resume | fresh] [<Jira key> | #<issue> | <issue URL> | <PR number> | <PR URL> | <description>] [crucible]"
 ---
 
 # Drive
@@ -14,8 +14,11 @@ The argument picks where to start:
 - a Jira key (`ABC-123`), `#123` or a GitHub issue URL: start or resume that ticket.
 - a PR number or URL: resume that PR, as in step 3. A `#123` that is a PR, not an issue, counts as one.
 - a description: create a ticket first, then start it.
-- nothing: inside a worktree under `.claude/worktrees/`, resume it from its state; on a branch with an open PR, resume
-  that PR; otherwise drive the work in the current checkout without a ticket, skipping every ticket step below.
+- nothing: on a branch with an open PR, resume that PR; otherwise drive the work in the current checkout without a
+  ticket, skipping every ticket step below.
+- `resume`, with a ticket: never start fresh. Resume its worktree or the open PR that names it, without asking; stop
+  if it has neither.
+- `fresh`, with a ticket: start fresh even when an open PR names it, without asking.
 - `crucible`, with any of the above: run the Crucible phase before code-owner review.
 
 The ticket lives in Jira when the repo's AGENTS.md names a Jira project, and in the repo's GitHub issues otherwise.
@@ -41,8 +44,8 @@ ticket, moving it to In Progress, commenting the PR link, and the close-out the 
      `origin/main` if it is behind, and go on from its state: a crucible review on the head commit goes to step 10,
      a PR that is ready for review to step 14, anything else to step 7.
    - A ticket was given and an open PR names it (`gh pr list --search <KEY>`, or `<n>` for GitHub): ask the user once
-     whether to resume that PR or start fresh. Starting fresh leaves the old PR as it is; name it in the new PR's
-     body, and leave closing it to the user.
+     whether to resume that PR or start fresh, unless `resume` or `fresh` already says. Starting fresh leaves the old
+     PR as it is; name it in the new PR's body, and leave closing it to the user.
    - Otherwise start fresh: create the worktree with EnterWorktree (`name`), and rename its branch to
      `<author>/<slug>`, the slug from the ticket's summary, or from the change when there is no ticket. When the
      checkout you started in holds work, uncommitted changes or commits not on `origin/main`, carry it over:
