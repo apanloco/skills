@@ -18,7 +18,9 @@ The argument picks where to start:
   ticket, skipping every ticket step below.
 - `resume`, with a ticket: never start fresh. Resume its worktree or the open PR that names it, without asking; stop
   if it has neither.
-- `fresh`, with a ticket: start fresh even when an open PR names it, without asking.
+- `fresh`, with a ticket: start fresh even when an open PR names it, without asking. When its worktree exists, ask
+  whether to discard it, listing any uncommitted or unpushed work in it. On yes, remove it with
+  `git worktree remove --force` and delete its local branch; on no, keep it and resume.
 - `crucible`, with any of the above: run the Crucible phase before code-owner review.
 
 The ticket lives in Jira when the repo's AGENTS.md names a Jira project, and in the repo's GitHub issues otherwise.
@@ -37,8 +39,8 @@ ticket, moving it to In Progress, commenting the PR link, and the close-out the 
    `.claude/worktrees/pr-<n>` for a PR with no ticket, and `.claude/worktrees/<slug>` for new work with neither. Make
    sure `.claude/worktrees/` is ignored, adding it to `$(git rev-parse --git-common-dir)/info/exclude` when it is not.
    Then:
-   - The worktree exists: it is your work in progress. Enter it with EnterWorktree (`path`) and continue where its
-     state says.
+   - The worktree exists, and `fresh` was not given or the user kept it: it is your work in progress. Enter it with
+     EnterWorktree (`path`) and continue where its state says.
    - A PR was given: resume it. Take the ticket from its body, if it names one. Fetch its branch and add the worktree
      on it with `git worktree add`, keeping the branch's name, then enter it with EnterWorktree (`path`). Rebase onto
      `origin/main` if it is behind, and go on from its state: a crucible review on the head commit goes to step 10,
