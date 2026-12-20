@@ -4,7 +4,7 @@ description: Drive a change from ticket to merge-ready GitHub PR - its own git w
   draft PR with a green pipeline, optionally crucible, then code-owner review - and close out the ticket and worktree
   once merged. Use when the user gives a Jira key or GitHub issue, asks for a change that should be tracked, asks to
   open or push a PR toward merge, or says a driven PR is merged.
-argument-hint: "[<Jira key> | #<issue> | <issue URL> | <description>] [crucible]"
+argument-hint: "[<Jira key> | #<issue> | <issue URL> | <PR number> | <PR URL> | <description>] [crucible]"
 ---
 
 # Drive
@@ -12,6 +12,7 @@ argument-hint: "[<Jira key> | #<issue> | <issue URL> | <description>] [crucible]
 The argument picks where to start:
 
 - a Jira key (`ABC-123`), `#123` or a GitHub issue URL: start or resume that ticket.
+- a PR number or URL: resume that PR, as in step 3. A `#123` that is a PR, not an issue, counts as one.
 - a description: create a ticket first, then start it.
 - nothing: drive the current branch. Inside a worktree under `.claude/worktrees/`, resume it from its state;
   otherwise drive its PR without a ticket, skipping every ticket step below.
@@ -29,11 +30,22 @@ ticket, moving it to In Progress, commenting the PR link, and the close-out the 
 2. Without a ticket but with a description, draft one in the repo's tracker: for Jira the type, summary and
    description in wiki markup, for GitHub a title and a Markdown body. Create it assigned to the user (Jira:
    `/myself` gives the account id; GitHub: `--assignee @me`), then show it.
-3. The worktree is `.claude/worktrees/<KEY>` for Jira and `.claude/worktrees/gh-<n>` for GitHub. If it exists, enter it
-   with EnterWorktree (`path`) and continue where its state says. Otherwise make sure `.claude/worktrees/` is ignored,
-   adding it to `$(git rev-parse --git-common-dir)/info/exclude` when it is not, create the worktree with EnterWorktree
-   (`name`), and rename its branch to `<author>/<slug>`, the slug from the ticket's summary.
-4. Read the ticket with its comments, and the repo's AGENTS.md. Move a Jira ticket to In Progress.
+3. The worktree is `.claude/worktrees/<KEY>` for Jira, `.claude/worktrees/gh-<n>` for GitHub, and
+   `.claude/worktrees/pr-<n>` for a PR with no ticket. Make sure `.claude/worktrees/` is ignored, adding it to
+   `$(git rev-parse --git-common-dir)/info/exclude` when it is not. Then:
+   - The worktree exists: it is your work in progress. Enter it with EnterWorktree (`path`) and continue where its
+     state says.
+   - A PR was given: resume it. Take the ticket from its body, if it names one. Fetch its branch and add the worktree
+     on it with `git worktree add`, keeping the branch's name, then enter it with EnterWorktree (`path`). Rebase onto
+     `origin/main` if it is behind, and go on from its state: a crucible review on the head commit goes to step 10,
+     a PR that is ready for review to step 14, anything else to step 7.
+   - A ticket was given and an open PR names it (`gh pr list --search <KEY>`, or `<n>` for GitHub): ask the user once
+     whether to resume that PR or start fresh. Starting fresh leaves the old PR as it is; name it in the new PR's
+     body, and leave closing it to the user.
+   - Otherwise start fresh: create the worktree with EnterWorktree (`name`), and rename its branch to
+     `<author>/<slug>`, the slug from the ticket's summary.
+4. Read the ticket with its comments, and the repo's AGENTS.md. Move a Jira ticket to In Progress. When resuming a PR,
+   also read its description, reviews and unresolved threads.
 
 ## Work
 
@@ -46,9 +58,9 @@ ticket, moving it to In Progress, commenting the PR link, and the close-out the 
 ## Open the PR
 
 7. Build and run the tests in debug, as the repo's instructions describe, and fix what fails: crucible starts on what
-   you push, and stops when it does not build. Push with `git push -u origin HEAD` and open the PR as a draft
-   (`gh pr create --draft --fill`), with the Jira key or `Fixes #<n>` in its body. Comment the PR link on a Jira
-   ticket; GitHub links it by itself.
+   you push, and stops when it does not build. Push with `git push -u origin HEAD` and, unless it exists, open the PR
+   as a draft (`gh pr create --draft --fill`), with the Jira key or `Fixes #<n>` in its body. Comment the PR link on a
+   Jira ticket; GitHub links it by itself.
 8. With crucible, start it now, in parallel with the pipeline and any review bot: note the head SHA, then run crucible
    in the background from the repo's root, wrapped so you are notified when its review is posted, not only when the
    process exits: `claude -p` can stay alive after posting. Start
