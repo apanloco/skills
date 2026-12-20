@@ -14,8 +14,8 @@ The argument picks where to start:
 - a Jira key (`ABC-123`), `#123` or a GitHub issue URL: start or resume that ticket.
 - a PR number or URL: resume that PR, as in step 3. A `#123` that is a PR, not an issue, counts as one.
 - a description: create a ticket first, then start it.
-- nothing: drive the current branch. Inside a worktree under `.claude/worktrees/`, resume it from its state;
-  otherwise drive its PR without a ticket, skipping every ticket step below.
+- nothing: inside a worktree under `.claude/worktrees/`, resume it from its state; on a branch with an open PR, resume
+  that PR; otherwise drive the work in the current checkout without a ticket, skipping every ticket step below.
 - `crucible`, with any of the above: run the Crucible phase before code-owner review.
 
 The ticket lives in Jira when the repo's AGENTS.md names a Jira project, and in the repo's GitHub issues otherwise.
@@ -30,9 +30,10 @@ ticket, moving it to In Progress, commenting the PR link, and the close-out the 
 2. Without a ticket but with a description, draft one in the repo's tracker: for Jira the type, summary and
    description in wiki markup, for GitHub a title and a Markdown body. Create it assigned to the user (Jira:
    `/myself` gives the account id; GitHub: `--assignee @me`), then show it.
-3. The worktree is `.claude/worktrees/<KEY>` for Jira, `.claude/worktrees/gh-<n>` for GitHub, and
-   `.claude/worktrees/pr-<n>` for a PR with no ticket. Make sure `.claude/worktrees/` is ignored, adding it to
-   `$(git rev-parse --git-common-dir)/info/exclude` when it is not. Then:
+3. The worktree is `.claude/worktrees/<KEY>` for Jira, `.claude/worktrees/gh-<n>` for GitHub,
+   `.claude/worktrees/pr-<n>` for a PR with no ticket, and `.claude/worktrees/<slug>` for new work with neither. Make
+   sure `.claude/worktrees/` is ignored, adding it to `$(git rev-parse --git-common-dir)/info/exclude` when it is not.
+   Then:
    - The worktree exists: it is your work in progress. Enter it with EnterWorktree (`path`) and continue where its
      state says.
    - A PR was given: resume it. Take the ticket from its body, if it names one. Fetch its branch and add the worktree
@@ -43,7 +44,12 @@ ticket, moving it to In Progress, commenting the PR link, and the close-out the 
      whether to resume that PR or start fresh. Starting fresh leaves the old PR as it is; name it in the new PR's
      body, and leave closing it to the user.
    - Otherwise start fresh: create the worktree with EnterWorktree (`name`), and rename its branch to
-     `<author>/<slug>`, the slug from the ticket's summary.
+     `<author>/<slug>`, the slug from the ticket's summary, or from the change when there is no ticket. When the
+     checkout you started in holds work, uncommitted changes or commits not on `origin/main`, carry it over:
+     cherry-pick its commits (`git cherry-pick origin/main..<its HEAD>`) and squash them into one, and move
+     uncommitted changes, untracked files included, with `git stash -u` there and `git stash pop` in the worktree.
+     Once the work is in the worktree, reset a local `main` that held those commits to `origin/main`; leave any
+     other branch as it is.
 4. Read the ticket with its comments, and the repo's AGENTS.md. Move a Jira ticket to In Progress. When resuming a PR,
    also read its description, reviews and unresolved threads.
 
